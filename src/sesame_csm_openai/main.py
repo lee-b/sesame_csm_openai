@@ -18,7 +18,8 @@ from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from app.api.routes import router as api_router
+
+from .api.routes import router as api_router
 
 # Define TTS Engine options
 class TTSEngine(Enum):
@@ -128,7 +129,7 @@ async def lifespan(app: FastAPI):
         if tts_engine == "dia":
             # Load Dia model from downloaded files
             from dia.model import Dia
-            from app.dia_adapter import DiaAdapter
+            from .dia_adapter import DiaAdapter
             
             config_path = os.path.join("/app/models/dia-1.6b", "config.json")
             checkpoint_path = os.path.join("/app/models/dia-1.6b", "dia-v0_1.pth")
@@ -227,7 +228,7 @@ async def lifespan(app: FastAPI):
                 logger.info(f"Model size: {os.path.getsize(model_path) / (1024 * 1024):.2f} MB")
                 
             # Load the CSM model
-            from app.generator import load_csm_1b
+            from .generator import load_csm_1b
             app.state.generator = load_csm_1b(model_path, device, device_map)
             app.state.sample_rate = app.state.generator.sample_rate
             app.state.is_dia = False
@@ -242,7 +243,7 @@ async def lifespan(app: FastAPI):
         # Initialize voice enhancement system (this will create proper voice profiles)
         logger.info("Initializing voice enhancement system...")
         try:
-            from app.voice_enhancement import initialize_voice_profiles, save_voice_profiles
+            from .voice_enhancement import initialize_voice_profiles, save_voice_profiles
             initialize_voice_profiles()
             app.state.voice_enhancement_enabled = True
             logger.info("Voice profiles initialized successfully")
@@ -255,7 +256,7 @@ async def lifespan(app: FastAPI):
         # Initialize voice memory system for consistent generation
         logger.info("Initializing voice memory system...")
         try:
-            from app.voice_memory import initialize_voices
+            from .voice_memory import initialize_voices
             initialize_voices(app.state.sample_rate)
             app.state.voice_memory_enabled = True
             logger.info("Voice memory system initialized")
@@ -266,7 +267,7 @@ async def lifespan(app: FastAPI):
         # Initialize voice cloning system
         try:
             logger.info("Initializing voice cloning system...")
-            from app.voice_cloning import VoiceCloner, CLONED_VOICES_DIR
+            from .voice_cloning import VoiceCloner, CLONED_VOICES_DIR
             # Update the cloned voices directory to use the persistent volume
             app.state.cloned_voices_dir = "/app/cloned_voices"  # Store path in app state for access
             os.makedirs(app.state.cloned_voices_dir, exist_ok=True)
@@ -291,7 +292,7 @@ async def lifespan(app: FastAPI):
         # Create prompt templates for consistent generation
         logger.info("Setting up prompt engineering templates...")
         try:
-            from app.prompt_engineering import initialize_templates
+            from .prompt_engineering import initialize_templates
             app.state.prompt_templates = initialize_templates()
             logger.info("Prompt templates initialized")
         except Exception as e:
@@ -303,7 +304,7 @@ async def lifespan(app: FastAPI):
         async def generate_samples_async():
             try:
                 logger.info("Starting voice reference generation (background task)...")
-                from app.voice_enhancement import create_voice_segments
+                from .voice_enhancement import create_voice_segments
                 create_voice_segments(app.state)
                 logger.info("Voice reference generation completed")
             except Exception as e:
@@ -483,12 +484,12 @@ async def lifespan(app: FastAPI):
                         logger.info(f"Scheduled voice profile backup started at {timestamp}")
                         # Save voice profiles
                         if hasattr(app.state, "voice_enhancement_enabled") and app.state.voice_enhancement_enabled:
-                            from app.voice_enhancement import save_voice_profiles
+                            from .voice_enhancement import save_voice_profiles
                             save_voice_profiles()
                             logger.info("Voice profiles saved successfully")
                         # Save voice memories
                         if hasattr(app.state, "voice_memory_enabled") and app.state.voice_memory_enabled:
-                            from app.voice_memory import VOICE_MEMORIES
+                            from .voice_memory import VOICE_MEMORIES
                             for voice_name, memory in VOICE_MEMORIES.items():
                                 memory.save()
                             logger.info("Voice memories saved successfully")
@@ -533,7 +534,7 @@ async def lifespan(app: FastAPI):
     # Save voice profiles if they've been updated
     try:
         if hasattr(app.state, "voice_enhancement_enabled") and app.state.voice_enhancement_enabled:
-            from app.voice_enhancement import save_voice_profiles
+            from .voice_enhancement import save_voice_profiles
             logger.info("Saving voice profiles...")
             save_voice_profiles()
             logger.info("Voice profiles saved successfully")
@@ -543,7 +544,7 @@ async def lifespan(app: FastAPI):
     # Save voice memories if they've been updated
     try:
         if hasattr(app.state, "voice_memory_enabled") and app.state.voice_memory_enabled:
-            from app.voice_memory import VOICE_MEMORIES
+            from .voice_memory import VOICE_MEMORIES
             logger.info("Saving voice memories...")
             for voice_name, memory in VOICE_MEMORIES.items():
                 memory.save()
@@ -594,12 +595,12 @@ app.include_router(api_router, prefix="/api/v1")
 app.include_router(api_router, prefix="/v1")
 
 # Add voice cloning routes
-from app.api.voice_cloning_routes import router as voice_cloning_router
+from .api.voice_cloning_routes import router as voice_cloning_router
 app.include_router(voice_cloning_router, prefix="/api/v1")
 app.include_router(voice_cloning_router, prefix="/v1")
 
 # Add streaming routes
-from app.api.streaming import router as streaming_router
+from .api.streaming import router as streaming_router
 app.include_router(streaming_router, prefix="/api/v1")
 app.include_router(streaming_router, prefix="/v1")
 
@@ -714,7 +715,7 @@ async def root():
     logger.info("Root endpoint accessed, redirecting to docs")
     return RedirectResponse(url="/docs")
 
-if __name__ == "__main__":
+def main():
     # Get port from environment or use default
     port = int(os.environ.get("PORT", 8000))
     # Development mode flag
@@ -743,7 +744,7 @@ if __name__ == "__main__":
     if dev_mode:
         logger.info(f"Running in development mode with auto-reload enabled on port {port}")
         uvicorn.run(
-            "app.main:app", 
+            f"{__name__}.main:app", 
             host="0.0.0.0", 
             port=port, 
             reload=True, 
@@ -752,9 +753,11 @@ if __name__ == "__main__":
     else:
         logger.info(f"Running in production mode on port {port}")
         uvicorn.run(
-            "app.main:app", 
+            app,
             host="0.0.0.0", 
             port=port, 
             reload=False, 
             log_level=log_level.lower()
         )
+
+

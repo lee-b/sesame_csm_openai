@@ -7,7 +7,7 @@ import random
 import logging
 from typing import Dict, List, Optional
 from dataclasses import dataclass
-from app.models import Segment
+from .models import Segment
 
 # Setup logging
 logger = logging.getLogger(__name__)

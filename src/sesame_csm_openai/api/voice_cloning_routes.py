@@ -8,7 +8,8 @@ import torch
 import torchaudio
 from fastapi import APIRouter, Request, Response, HTTPException, UploadFile, File, Form, Body
 from fastapi.responses import StreamingResponse, JSONResponse
-from app.voice_cloning import ClonedVoice
+
+from ..voice_cloning import ClonedVoice
 
 # Create router
 router = APIRouter(prefix="/voice-cloning", tags=["Voice Cloning"])

@@ -42,7 +42,7 @@ except ImportError as e:
 # Define our own model implementations as fallbacks
 def llama3_2_1B_custom():
     """Create a Llama 3.2 1B model."""
-    from app.custom_transformer import CustomTransformerDecoder
+    from .custom_transformer import CustomTransformerDecoder
     return CustomTransformerDecoder(
         vocab_size=128_256,
         num_layers=16,
@@ -58,7 +58,7 @@ def llama3_2_1B_custom():
 
 def llama3_2_100M_custom():
     """Create a Llama 3.2 100M model."""
-    from app.custom_transformer import CustomTransformerDecoder
+    from .custom_transformer import CustomTransformerDecoder
     return CustomTransformerDecoder(
         vocab_size=128_256,
         num_layers=4,

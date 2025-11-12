@@ -476,7 +476,7 @@ def get_voice_segments(voice_name: str, device: torch.device) -> List:
     Returns:
         List of context segments
     """
-    from app.models import Segment
+    from .models import Segment
     
     if voice_name not in VOICE_PROFILES:
         logger.warning(f"Voice {voice_name} not found, defaulting to alloy")

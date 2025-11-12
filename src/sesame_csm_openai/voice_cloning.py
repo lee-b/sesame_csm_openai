@@ -21,7 +21,7 @@ import torchaudio
 from pydantic import BaseModel
 from fastapi import UploadFile
 
-from app.models import Segment
+from .models import Segment
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -658,7 +658,7 @@ class VoiceCloner:
                 # Check if text is too long and should be split
                 if len(processed_text) > 200:
                     logger.info(f"Long text detected ({len(processed_text)} chars), processing in segments")
-                    from app.prompt_engineering import split_into_segments
+                    from .prompt_engineering import split_into_segments
                     sentences = split_into_segments(processed_text)
                     logger.info(f"Split into {len(sentences)} segments")
                     

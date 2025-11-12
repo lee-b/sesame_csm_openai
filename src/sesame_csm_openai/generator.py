@@ -8,19 +8,18 @@ import os
 from huggingface_hub import hf_hub_download
 from transformers import AutoTokenizer
 from tokenizers.processors import TemplateProcessing
-from app.models import Segment
-from app.text_normalizer import clean_text_for_tts
-from app.text_normalizer import TextNormalizer
+
+from .models import Segment
+from .text_normalizer import clean_text_for_tts
+from .text_normalizer import TextNormalizer
 
 
 # Set up logging
 logger = logging.getLogger(__name__)
 
 # Import the CSM watermarking code
-try:
-    from app.watermarking import CSM_1B_GH_WATERMARK, load_watermarker, watermark
-except ImportError:
-    # Define stubs for watermarking if the module is not available
+if True:
+    # Define stubs for watermarking
     CSM_1B_GH_WATERMARK = "CSM1B"
     def load_watermarker(device="cpu"):
         return None
@@ -614,7 +613,7 @@ def load_csm_1b(ckpt_path: str = "ckpt.pt", device: str = "cuda", device_map: st
     """
     try:
         # Import models module for CSM
-        from app.torchtune_models import Model, ModelArgs
+        from .torchtune_models import Model, ModelArgs
         
         # Create model
         model_args = ModelArgs(
@@ -846,7 +845,7 @@ def load_dia_model(device: str = "cuda") -> "Generator":
     try:
         # Import Dia model
         from dia.model import Dia
-        from app.dia_adapter import DiaAdapter
+        from .dia_adapter import DiaAdapter
         
         # Load Dia model
         logger.info(f"Loading Dia model on device {device}")

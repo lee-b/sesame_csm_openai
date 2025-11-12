@@ -76,3 +76,5 @@ __pycache__/
 
 # Ignore Hugging Face credentials
 .huggingface/
+
+cloned_voices/*

@@ -25,7 +25,7 @@ async def periodic_voice_profile_backup(app_state, interval_hours=6):
             
             # Save voice profiles
             if hasattr(app_state, "voice_enhancement_enabled") and app_state.voice_enhancement_enabled:
-                from app.voice_enhancement import save_voice_profiles
+                from .voice_enhancement import save_voice_profiles
                 save_voice_profiles()
                 logger.info("Voice profiles saved successfully")
                 
@@ -33,7 +33,7 @@ async def periodic_voice_profile_backup(app_state, interval_hours=6):
             if hasattr(app_state, "voice_memory_enabled") and app_state.voice_memory_enabled:
                 for voice_name in app_state.voice_cache:
                     if voice_name in ["alloy", "echo", "fable", "onyx", "nova", "shimmer"]:
-                        from app.voice_memory import VOICE_MEMORIES
+                        from .voice_memory import VOICE_MEMORIES
                         if voice_name in VOICE_MEMORIES:
                             VOICE_MEMORIES[voice_name].save()
                 logger.info("Voice memories saved successfully")

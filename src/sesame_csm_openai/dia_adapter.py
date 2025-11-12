@@ -6,7 +6,7 @@ import tempfile
 import os
 import torchaudio
 from typing import List, Optional
-from app.models import Segment
+from .models import Segment
 
 logger = logging.getLogger(__name__)
 

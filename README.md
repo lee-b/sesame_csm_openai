@@ -22,7 +22,7 @@ An OpenAI-compatible Text-to-Speech API that harnesses the power of Sesame's Con
 - NVIDIA GPU with CUDA support (recommended)
 - Hugging Face account with access to `sesame/csm-1b` model
 
-### Installation
+### Quickstart
 
 1. Clone this repository:
 ```bash
@@ -30,36 +30,23 @@ git clone https://github.com/phildougherty/sesame_csm_openai
 cd sesame_csm_openai
 ```
 
-2. Create a `.env` file in the /app folder with your Hugging Face token:
-```
-HF_TOKEN=your_hugging_face_token_here
-```
+2. Download the sesame-csm 1b model's `ckpt.pt` to `./models/sesame/csm-1b/ckpt.pt` (under this folder, that you've cloned with git and cd'd into). To do this, go to https://huggingface.co and register. Then go to https://huggingface.co/sesame/csm-1b and agree to their terms. Then download the ckpt.pt file from https://huggingface.co/sesame/csm-1b/tree/main (use the down arrow icon on that page!) to the location specified.
+
+3. Add any samples that you want to clone to `./cloned\_voices/` as a directory with the audio sample and an info.json file describing it. The name in the info.json file is what you must specify as the voice name in your client software, to select the voice. A model called "Hershey" is included.
+
+4. Run `docker compose up`. Once it loads, it will log that it's now listening on http://0.0.0.0:8000. This is an openai-compatible TTS API, so you specify that in your client that supports OpenAI-compatible TTS APIs, perhaps as http://localhost:8000/v1. No api token needed -- make one up of your client expects one to be specified. For the TTS model, enter csm-1b. For the voice name, enter one of the standard OpenAI API voice names, alloy, echo, etc., or Hershey for something closer to a popular AI movie.
 
 3. Build and start the container:
 ```bash
 docker compose up -d --build
 ```
 
-The server will start on port 8000. First startup may take some time as it downloads the model files.
-
-## Hugging Face Configuration (ONLY NEEDED TO ACCEPT TERMS/DOWNLOAD MODEL)
-
-This API requires access to the `sesame/csm-1b` model on Hugging Face:
-
-1. Create a Hugging Face account if you don't have one: [https://huggingface.co/join](https://huggingface.co/join)
-2. Accept the model license at [https://huggingface.co/sesame/csm-1b](https://huggingface.co/sesame/csm-1b)
-3. Generate an access token at [https://huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
-4. Use this token in your `.env` file or pass it directly when building the container:
-
-```bash
-HF_TOKEN=your_token docker compose up -d --build
-```
+Read the rest of this document for more detailed explanations.
 
 ### Required Models
 
-The API uses the following models which are downloaded automatically:
+The API uses the following additional models, which are downloaded automatically:
 
-- **CSM-1B**: The main speech generation model from Sesame
 - **Mimi**: Audio codec for high-quality audio generation
 - **Llama Tokenizer**: Uses the unsloth/Llama-3.2-1B tokenizer for text processing
 
@@ -259,14 +246,6 @@ For optimal results:
 - Clone your own YouTube voice for consistent TTS across your applications
 - Create voice clones from historical speeches or interviews (public domain)
 - Develop custom voices for creative projects with proper permissions
-
-## Ethical Considerations
-
-Please use YouTube voice cloning responsibly:
-- Only clone voices from content you have permission to use
-- Respect copyright and intellectual property rights
-- Clearly disclose when using AI-generated or cloned voices
-- Do not use cloned voices for impersonation, deception, or harmful content
 
 ## How the Voices Work
 

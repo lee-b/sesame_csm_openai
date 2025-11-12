@@ -15,10 +15,12 @@ import torchaudio
 import numpy as np
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Body, Response, Query
 from fastapi.responses import StreamingResponse
-from app.api.schemas import SpeechRequest, ResponseFormat, Voice
-from app.models import Segment
-from app.api.streaming import AudioChunker
-from app.prompt_engineering import split_into_segments
+
+from ..models import Segment
+from ..prompt_engineering import split_into_segments
+
+from .schemas import SpeechRequest, ResponseFormat, Voice
+from .streaming import AudioChunker
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -151,7 +153,7 @@ async def generate_speech(
             
             # Use voice context from memory if enabled and if not using Dia
             if hasattr(request.app.state, "voice_memory_enabled") and request.app.state.voice_memory_enabled and tts_engine != "dia":
-                from app.voice_memory import get_voice_context
+                from .voice_memory import get_voice_context
                 context = get_voice_context(voice, torch.device(request.app.state.device))
             else:
                 context = []
@@ -160,7 +162,7 @@ async def generate_speech(
             # For Dia model, we'll skip prompt engineering since it has its own format
             enhanced_text = input_text
             if hasattr(request.app.state, "prompt_templates") and tts_engine != "dia":
-                from app.prompt_engineering import format_text_for_voice
+                from .prompt_engineering import format_text_for_voice
                 enhanced_text = format_text_for_voice(input_text, voice)
             
             # Special handling for Dia model which requires S1/S2 tags
@@ -182,7 +184,7 @@ async def generate_speech(
             
             # Process audio for better quality - skip for Dia as it has its own processing
             if tts_engine != "dia" and hasattr(request.app.state, "voice_enhancement_enabled") and request.app.state.voice_enhancement_enabled:
-                from app.voice_enhancement import process_generated_audio
+                from .voice_enhancement import process_generated_audio
                 audio = process_generated_audio(
                     audio=audio,
                     voice_name=voice,
@@ -192,7 +194,7 @@ async def generate_speech(
             
             # Update voice memory if enabled and not using Dia
             if tts_engine != "dia" and hasattr(request.app.state, "voice_memory_enabled") and request.app.state.voice_memory_enabled:
-                from app.voice_memory import update_voice_memory
+                from .voice_memory import update_voice_memory
                 update_voice_memory(voice, audio, input_text)
         
         # Handle speed adjustments if not 1.0
@@ -283,11 +285,11 @@ async def stream_speech(request: Request, speech_request: SpeechRequest):
                 context = voice_cloner.get_voice_context(voice_info["voice_id"])
             else:
                 # Standard voice
-                from app.voice_enhancement import get_voice_segments
+                from .voice_enhancement import get_voice_segments
                 context = get_voice_segments(voice, request.app.state.device)
         else:
             # Standard voice
-            from app.voice_enhancement import get_voice_segments
+            from .voice_enhancement import get_voice_segments
             context = get_voice_segments(voice, request.app.state.device)
 
         # Send WAV header immediately
@@ -616,7 +618,7 @@ async def conversation_to_speech(
         logger.info(f"Conversation request: '{text}' with {len(segments)} context segments")
         
         # Format the text for better voice consistency
-        from app.prompt_engineering import format_text_for_voice
+        from .prompt_engineering import format_text_for_voice
         
         # Determine voice name from speaker_id
         voice_names = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"]
@@ -635,7 +637,7 @@ async def conversation_to_speech(
         )
         
         # Process audio for better quality
-        from app.voice_enhancement import process_generated_audio
+        from .voice_enhancement import process_generated_audio
         
         processed_audio = process_generated_audio(
             audio, 
@@ -832,7 +834,7 @@ async def debug_info(request: Request):
     
     # Add voice enhancement info if available
     try:
-        from app.voice_enhancement import VOICE_PROFILES
+        from .voice_enhancement import VOICE_PROFILES
         voice_info = {}
         for name, profile in VOICE_PROFILES.items():
             voice_info[name] = {
@@ -871,27 +873,27 @@ async def debug_info(request: Request):
 @router.get("/voice-management/info", tags=["Voice Management"])
 async def get_voice_storage_info(request: Request):
     """Get information about voice storage usage and status."""
-    from app.utils.voice_manager import get_voice_storage_info
+    from .utils.voice_manager import get_voice_storage_info
     return get_voice_storage_info()
 
 @router.post("/voice-management/backup", tags=["Voice Management"])
 async def create_voice_backup(request: Request):
     """Create a backup of all voice data."""
-    from app.utils.voice_manager import backup_voice_data
+    from .utils.voice_manager import backup_voice_data
     backup_path = backup_voice_data()
     return {"status": "success", "backup_path": backup_path}
 
 @router.post("/voice-management/reset-voices", tags=["Voice Management"])
 async def reset_voices(request: Request):
     """Reset voices to their default state."""
-    from app.utils.voice_manager import restore_default_voices
+    from .utils.voice_manager import restore_default_voices
     backup_path = restore_default_voices()
     return {"status": "success", "backup_path": backup_path, "message": "Voices reset to default state"}
 
 @router.get("/voice-management/verify-references", tags=["Voice Management"])
 async def verify_references(request: Request):
     """Check if voice references are complete and valid."""
-    from app.utils.voice_manager import verify_voice_references
+    from .utils.voice_manager import verify_voice_references
     return verify_voice_references()
 
 # Voice diagnostics endpoint
@@ -899,7 +901,7 @@ async def verify_references(request: Request):
 async def voice_diagnostics():
     """Get diagnostic information about voice references."""
     try:
-        from app.voice_enhancement import VOICE_PROFILES
+        from .voice_enhancement import VOICE_PROFILES
         
         diagnostics = {}
         for name, profile in VOICE_PROFILES.items():
@@ -955,7 +957,7 @@ async def debug_speech(
         
         # Format text if using enhancement
         if use_enhancement:
-            from app.prompt_engineering import format_text_for_voice
+            from .prompt_engineering import format_text_for_voice
             formatted_text = format_text_for_voice(text, voice)
             logger.info(f"Using formatted text: {formatted_text}")
         else:
@@ -963,7 +965,7 @@ async def debug_speech(
             
         # Get context if using enhancement
         if use_enhancement:
-            from app.voice_enhancement import get_voice_segments
+            from .voice_enhancement import get_voice_segments
             context = get_voice_segments(voice, generator.device)
             logger.info(f"Using {len(context)} context segments")
         else:
@@ -983,7 +985,7 @@ async def debug_speech(
         
         # Process audio if using enhancement
         if use_enhancement:
-            from app.voice_enhancement import process_generated_audio
+            from .voice_enhancement import process_generated_audio
             start_time = time.time()
             processed_audio = process_generated_audio(audio, voice, generator.sample_rate, text)
             processing_time = time.time() - start_time

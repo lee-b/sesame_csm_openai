@@ -8,9 +8,11 @@ import torch
 import torchaudio
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import StreamingResponse
-from app.api.schemas import SpeechRequest, ResponseFormat
-from app.prompt_engineering import split_into_segments
-from app.models import Segment
+
+from ..prompt_engineering import split_into_segments
+from ..models import Segment
+
+from .schemas import SpeechRequest, ResponseFormat
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -176,7 +178,7 @@ async def stream_speech(
         chunker = AudioChunker(sample_rate, response_format)
 
         # Split text into segments using the imported function
-        from app.prompt_engineering import split_into_segments
+        from .prompt_engineering import split_into_segments
         text_segments = split_into_segments(input_text, max_chars=50)  # Smaller segments for faster first response
         
         logger.info(f"Split text into {len(text_segments)} segments for incremental streaming")
@@ -195,11 +197,11 @@ async def stream_speech(
                     context = voice_cloner.get_voice_context(voice_info["voice_id"])
                 else:
                     # Use standard voice context
-                    from app.voice_enhancement import get_voice_segments
+                    from .voice_enhancement import get_voice_segments
                     context = get_voice_segments(voice, request.app.state.device)
             else:
                 # Use standard voice context
-                from app.voice_enhancement import get_voice_segments
+                from .voice_enhancement import get_voice_segments
                 context = get_voice_segments(voice, request.app.state.device)
 
             # Send an empty chunk to initialize the connection
@@ -237,7 +239,7 @@ async def stream_speech(
                     
                     # Process audio quality for this segment
                     if hasattr(request.app.state, "voice_enhancement_enabled") and request.app.state.voice_enhancement_enabled:
-                        from app.voice_enhancement import process_generated_audio
+                        from .voice_enhancement import process_generated_audio
                         segment_audio = process_generated_audio(
                             audio=segment_audio,
                             voice_name=voice,
